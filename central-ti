@@ -1,0 +1,561 @@
+import { useMemo, useState } from "react";
+import {
+  Search,
+  Plus,
+  MessageCircle,
+  Users,
+  FileText,
+  CheckSquare,
+  Phone,
+  Clock,
+  ChevronRight,
+  Bell,
+  Wallet,
+  Wrench,
+  Shield,
+  Server,
+  CalendarDays,
+  ClipboardList,
+  CircleDollarSign,
+  Mail,
+  MapPin,
+  AlertTriangle,
+} from "lucide-react";
+
+const clientesBase = [
+  {
+    id: 1,
+    nome: "Maria Oliveira",
+    empresa: "MO Distribuidora",
+    telefone: "(92) 99999-1111",
+    email: "maria@modistribuidora.com",
+    contrato: "Premium",
+    status: "Contrato VIP",
+    ultimaMensagem: "Preciso do orçamento de firewall e backup atualizado.",
+    etapa: "Proposta TI",
+    tipo: "Projeto",
+    valor: 2850,
+    proximoContato: "Hoje, 18:30",
+    ativos: ["Firewall FortiGate", "NAS Backup", "Switch Core"],
+    sla: "4h",
+    endereco: "Distrito Industrial, Manaus",
+  },
+  {
+    id: 2,
+    nome: "Carlos Santos",
+    empresa: "CS Refrigeração",
+    telefone: "(92) 98888-2222",
+    email: "carlos@csrefrigeracao.com",
+    contrato: "Mensal",
+    status: "Contrato ativo",
+    ultimaMensagem: "Consegue agendar a visita técnica para verificar o switch?",
+    etapa: "Suporte N1",
+    tipo: "Chamado",
+    valor: 0,
+    proximoContato: "Amanhã, 09:00",
+    ativos: ["Servidor Dell", "Switch 24 portas", "VPN Mikrotik"],
+    sla: "2h",
+    endereco: "Flores, Manaus",
+  },
+  {
+    id: 3,
+    nome: "Ana Souza",
+    empresa: "AS Construções",
+    telefone: "(92) 97777-3333",
+    email: "ana@asconstrucoes.com",
+    contrato: "Proposta enviada",
+    status: "Novo lead",
+    ultimaMensagem: "Quero conhecer os planos de suporte mensal.",
+    etapa: "Prospecção",
+    tipo: "Lead",
+    valor: 1200,
+    proximoContato: "Hoje, 20:00",
+    ativos: ["3 notebooks", "1 roteador", "CFTV"],
+    sla: "Sem SLA",
+    endereco: "Adrianópolis, Manaus",
+  },
+  {
+    id: 4,
+    nome: "Roberto Lima",
+    empresa: "RL Manutenção",
+    telefone: "(92) 96666-4444",
+    email: "roberto@rlmanutencao.com",
+    contrato: "Avulso",
+    status: "SLA pendente",
+    ultimaMensagem: "Aguardando retorno sobre o acesso VPN.",
+    etapa: "Incidente",
+    tipo: "Suporte",
+    valor: 560,
+    proximoContato: "Sexta, 10:00",
+    ativos: ["VPN", "Firewall", "Desktop Financeiro"],
+    sla: "1h",
+    endereco: "Centro, Manaus",
+  },
+];
+
+const chamadosBase = [
+  {
+    id: "CH-1024",
+    cliente: "CS Refrigeração",
+    titulo: "Queda de comunicação no switch principal",
+    prioridade: "Crítica",
+    status: "Em atendimento",
+    tecnico: "Jefferson",
+    sla: "00:45",
+    categoria: "Rede",
+  },
+  {
+    id: "CH-1025",
+    cliente: "RL Manutenção",
+    titulo: "Falha de autenticação na VPN",
+    prioridade: "Alta",
+    status: "Aguardando cliente",
+    tecnico: "Jefferson",
+    sla: "01:10",
+    categoria: "VPN",
+  },
+  {
+    id: "CH-1026",
+    cliente: "MO Distribuidora",
+    titulo: "Cotação de backup em nuvem e firewall",
+    prioridade: "Média",
+    status: "Aberto",
+    tecnico: "Comercial TI",
+    sla: "04:00",
+    categoria: "Projeto",
+  },
+];
+
+const ordensServicoBase = [
+  {
+    id: "OS-301",
+    cliente: "CS Refrigeração",
+    servico: "Visita técnica no rack e validação do switch",
+    data: "13/03 - 09:00",
+    tecnico: "Jefferson",
+    local: "Flores, Manaus",
+    status: "Agendada",
+  },
+  {
+    id: "OS-302",
+    cliente: "RL Manutenção",
+    servico: "Ajuste de VPN e teste de acesso remoto",
+    data: "14/03 - 10:30",
+    tecnico: "Jefferson",
+    local: "Centro, Manaus",
+    status: "Pendente",
+  },
+];
+
+const orcamentosBase = [
+  {
+    id: "OR-900",
+    cliente: "MO Distribuidora",
+    descricao: "Firewall + backup em nuvem + implantação",
+    valor: 2850,
+    status: "Em análise",
+    validade: "20/03/2026",
+  },
+  {
+    id: "OR-901",
+    cliente: "AS Construções",
+    descricao: "Plano mensal de suporte gerenciado",
+    valor: 1200,
+    status: "Enviado",
+    validade: "18/03/2026",
+  },
+];
+
+const tarefasBase = [
+  { id: 1, titulo: "Retornar Maria com proposta de firewall", hora: "18:30", prioridade: "Alta" },
+  { id: 2, titulo: "Confirmar visita técnica do Carlos no servidor", hora: "09:00", prioridade: "Alta" },
+  { id: 3, titulo: "Enviar catálogo de planos gerenciados para Ana", hora: "20:00", prioridade: "Média" },
+  { id: 4, titulo: "Fechar chamado de Roberto sobre VPN", hora: "10:30", prioridade: "Baixa" },
+];
+
+const mensagensBase = [
+  { id: 1, nome: "Maria Oliveira", texto: "Você consegue me enviar a proposta do backup em nuvem hoje?", hora: "17:42" },
+  { id: 2, nome: "Carlos Santos", texto: "O técnico pode ir amanhã pela manhã verificar o switch?", hora: "16:18" },
+  { id: 3, nome: "Ana Souza", texto: "Gostei da proposta. Tem plano mensal de suporte?", hora: "15:10" },
+];
+
+function Badge({ children, tone = "default" }) {
+  const tones = {
+    default: "border-zinc-200 bg-zinc-100 text-zinc-700",
+    danger: "border-red-200 bg-red-50 text-red-700",
+    success: "border-emerald-200 bg-emerald-50 text-emerald-700",
+    warning: "border-amber-200 bg-amber-50 text-amber-700",
+  };
+
+  return (
+    <span className={`rounded-full border px-3 py-1 text-xs font-medium ${tones[tone] || tones.default}`}>
+      {children}
+    </span>
+  );
+}
+
+function Card({ children, className = "" }) {
+  return <div className={`rounded-3xl border border-zinc-200 bg-white p-4 shadow-sm ${className}`}>{children}</div>;
+}
+
+function SectionTitle({ title, right }) {
+  return (
+    <div className="mb-3 flex items-center justify-between gap-3">
+      <h3 className="text-lg font-semibold">{title}</h3>
+      {right}
+    </div>
+  );
+}
+
+export default function App() {
+  const [aba, setAba] = useState("inicio");
+  const [busca, setBusca] = useState("");
+
+  const clientes = useMemo(() => {
+    return clientesBase.filter((c) => {
+      const termo = busca.toLowerCase();
+      return (
+        c.nome.toLowerCase().includes(termo) ||
+        c.empresa.toLowerCase().includes(termo) ||
+        c.etapa.toLowerCase().includes(termo) ||
+        c.tipo.toLowerCase().includes(termo) ||
+        c.contrato.toLowerCase().includes(termo)
+      );
+    });
+  }, [busca]);
+
+  const totalOrcamentos = orcamentosBase.reduce((acc, item) => acc + item.valor, 0);
+  const clientesAtivos = clientesBase.filter((c) => c.status.includes("Contrato")).length;
+  const chamadosCriticos = chamadosBase.filter((c) => c.prioridade === "Crítica" || c.prioridade === "Alta").length;
+
+  const menu = [
+    { id: "inicio", label: "Início", icon: Bell },
+    { id: "clientes", label: "Clientes", icon: Users },
+    { id: "chamados", label: "Chamados", icon: Wrench },
+    { id: "agenda", label: "Agenda", icon: CalendarDays },
+    { id: "mais", label: "Mais", icon: ClipboardList },
+  ];
+
+  return (
+    <div className="min-h-screen bg-zinc-100 text-zinc-900 flex justify-center">
+      <div className="w-full max-w-sm min-h-screen bg-zinc-50 shadow-2xl">
+        <header className="sticky top-0 z-20 border-b border-zinc-200 bg-white/95 backdrop-blur px-5 pt-7 pb-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm text-zinc-500">Serviços de TI</p>
+              <h1 className="text-2xl font-bold tracking-tight">Central TI</h1>
+            </div>
+            <button className="flex items-center gap-2 rounded-2xl bg-zinc-900 px-4 py-2 text-sm font-medium text-white shadow">
+              <Plus size={16} /> Novo
+            </button>
+          </div>
+
+          <div className="mt-4 flex items-center gap-3 rounded-2xl border border-zinc-200 bg-zinc-50 px-3 py-3">
+            <Search size={18} className="text-zinc-400" />
+            <input
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              placeholder="Buscar cliente, contrato, etapa..."
+              className="w-full bg-transparent text-sm outline-none placeholder:text-zinc-400"
+            />
+          </div>
+        </header>
+
+        <main className="space-y-5 p-4 pb-24">
+          {aba === "inicio" && (
+            <>
+              <section className="rounded-[28px] bg-zinc-900 p-5 text-white shadow-lg">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-sm text-zinc-300">Central unificada</p>
+                    <h2 className="mt-1 text-xl font-semibold">Chamados, contratos, visitas e atendimento técnico</h2>
+                  </div>
+                  <div className="rounded-2xl bg-white/10 p-3">
+                    <Shield size={20} />
+                  </div>
+                </div>
+
+                <div className="mt-5 grid grid-cols-3 gap-3">
+                  <div className="rounded-2xl bg-white/10 p-3">
+                    <p className="text-2xl font-bold">{clientesBase.length}</p>
+                    <p className="text-xs text-zinc-300">Clientes</p>
+                  </div>
+                  <div className="rounded-2xl bg-white/10 p-3">
+                    <p className="text-2xl font-bold">{clientesAtivos}</p>
+                    <p className="text-xs text-zinc-300">Contratos</p>
+                  </div>
+                  <div className="rounded-2xl bg-white/10 p-3">
+                    <p className="text-2xl font-bold">{chamadosCriticos}</p>
+                    <p className="text-xs text-zinc-300">Críticos</p>
+                  </div>
+                </div>
+              </section>
+
+              <section className="grid grid-cols-2 gap-3">
+                <Card>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm text-zinc-500">Orçamentos</p>
+                      <h3 className="mt-1 text-xl font-bold">R$ {totalOrcamentos.toLocaleString("pt-BR")}</h3>
+                    </div>
+                    <CircleDollarSign className="text-zinc-500" size={20} />
+                  </div>
+                </Card>
+                <Card>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm text-zinc-500">Chamados</p>
+                      <h3 className="mt-1 text-xl font-bold">{chamadosBase.length} abertos</h3>
+                    </div>
+                    <Wrench className="text-zinc-500" size={20} />
+                  </div>
+                </Card>
+              </section>
+
+              <section>
+                <SectionTitle title="Ações rápidas" right={<span className="text-sm text-zinc-500">Operação TI</span>} />
+                <div className="grid grid-cols-2 gap-3">
+                  {[
+                    { titulo: "Novo cliente", desc: "Cadastrar empresa ou contato.", icon: Users },
+                    { titulo: "Novo orçamento", desc: "Criar proposta de serviço.", icon: FileText },
+                    { titulo: "Novo chamado", desc: "Abrir incidente ou solicitação.", icon: Wrench },
+                    { titulo: "Nova visita", desc: "Agendar retorno ou atendimento.", icon: CalendarDays },
+                  ].map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <Card key={item.titulo}>
+                        <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-zinc-100">
+                          <Icon size={18} />
+                        </div>
+                        <h4 className="font-semibold">{item.titulo}</h4>
+                        <p className="mt-2 text-sm leading-5 text-zinc-500">{item.desc}</p>
+                      </Card>
+                    );
+                  })}
+                </div>
+              </section>
+
+              <section>
+                <SectionTitle title="Próximos atendimentos" right={<button className="text-sm text-zinc-500">Ver agenda</button>} />
+                <div className="space-y-3">
+                  {clientesBase.slice(0, 3).map((cliente) => (
+                    <Card key={cliente.id}>
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <h4 className="font-semibold">{cliente.nome}</h4>
+                          <p className="mt-1 text-sm text-zinc-500">{cliente.empresa}</p>
+                        </div>
+                        <Badge>{cliente.etapa}</Badge>
+                      </div>
+                      <p className="mt-3 text-sm text-zinc-600">{cliente.ultimaMensagem}</p>
+                      <div className="mt-4 flex items-center justify-between text-xs text-zinc-400">
+                        <span>{cliente.proximoContato}</span>
+                        <span className="flex items-center gap-1">Abrir <ChevronRight size={14} /></span>
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              </section>
+            </>
+          )}
+
+          {aba === "clientes" && (
+            <section className="space-y-3">
+              <SectionTitle title="Clientes, contratos e ativos" right={<Badge>{clientes.length} resultados</Badge>} />
+              {clientes.map((cliente) => (
+                <Card key={cliente.id}>
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h4 className="font-semibold">{cliente.nome}</h4>
+                      <p className="mt-1 text-sm text-zinc-500">{cliente.empresa}</p>
+                    </div>
+                    <Badge>{cliente.status}</Badge>
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
+                    <div className="rounded-2xl bg-zinc-50 p-3">
+                      <p className="text-zinc-400">Contrato</p>
+                      <p className="mt-1 font-medium">{cliente.contrato}</p>
+                    </div>
+                    <div className="rounded-2xl bg-zinc-50 p-3">
+                      <p className="text-zinc-400">SLA</p>
+                      <p className="mt-1 font-medium">{cliente.sla}</p>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 space-y-2 text-sm text-zinc-600">
+                    <p className="flex items-center gap-2"><Phone size={14} /> {cliente.telefone}</p>
+                    <p className="flex items-center gap-2"><Mail size={14} /> {cliente.email}</p>
+                    <p className="flex items-center gap-2"><MapPin size={14} /> {cliente.endereco}</p>
+                    <p className="flex items-center gap-2"><Server size={14} /> {cliente.ativos.join(", ")}</p>
+                  </div>
+                </Card>
+              ))}
+            </section>
+          )}
+
+          {aba === "chamados" && (
+            <section className="space-y-4">
+              <SectionTitle title="Chamados" right={<Badge tone="danger">{chamadosCriticos} prioritários</Badge>} />
+              {chamadosBase.map((chamado) => (
+                <Card key={chamado.id}>
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-xs text-zinc-400">{chamado.id}</p>
+                      <h4 className="mt-1 font-semibold">{chamado.titulo}</h4>
+                      <p className="mt-1 text-sm text-zinc-500">{chamado.cliente}</p>
+                    </div>
+                    <Badge tone={chamado.prioridade === "Crítica" ? "danger" : chamado.prioridade === "Alta" ? "warning" : "default"}>
+                      {chamado.prioridade}
+                    </Badge>
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
+                    <div className="rounded-2xl bg-zinc-50 p-3">
+                      <p className="text-zinc-400">Status</p>
+                      <p className="mt-1 font-medium">{chamado.status}</p>
+                    </div>
+                    <div className="rounded-2xl bg-zinc-50 p-3">
+                      <p className="text-zinc-400">Categoria</p>
+                      <p className="mt-1 font-medium">{chamado.categoria}</p>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 flex items-center justify-between text-sm text-zinc-600">
+                    <span>Técnico: {chamado.tecnico}</span>
+                    <span>SLA restante: {chamado.sla}</span>
+                  </div>
+                </Card>
+              ))}
+            </section>
+          )}
+
+          {aba === "agenda" && (
+            <section className="space-y-4">
+              <SectionTitle title="Agenda técnica e ordens de serviço" right={<Badge>{ordensServicoBase.length} OS</Badge>} />
+              {ordensServicoBase.map((os) => (
+                <Card key={os.id}>
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-xs text-zinc-400">{os.id}</p>
+                      <h4 className="mt-1 font-semibold">{os.servico}</h4>
+                      <p className="mt-1 text-sm text-zinc-500">{os.cliente}</p>
+                    </div>
+                    <Badge tone={os.status === "Agendada" ? "success" : "warning"}>{os.status}</Badge>
+                  </div>
+
+                  <div className="mt-4 space-y-2 text-sm text-zinc-600">
+                    <p className="flex items-center gap-2"><CalendarDays size={14} /> {os.data}</p>
+                    <p className="flex items-center gap-2"><Users size={14} /> Técnico: {os.tecnico}</p>
+                    <p className="flex items-center gap-2"><MapPin size={14} /> {os.local}</p>
+                  </div>
+                </Card>
+              ))}
+            </section>
+          )}
+
+          {aba === "mais" && (
+            <section className="space-y-5">
+              <section>
+                <SectionTitle title="Mensagens e atendimento" right={<Badge>Suporte unificado</Badge>} />
+                <div className="space-y-3">
+                  {mensagensBase.map((msg) => (
+                    <Card key={msg.id}>
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <h4 className="font-semibold">{msg.nome}</h4>
+                          <p className="mt-2 text-sm text-zinc-600">{msg.texto}</p>
+                        </div>
+                        <span className="text-xs text-zinc-400 whitespace-nowrap">{msg.hora}</span>
+                      </div>
+                      <div className="mt-4 flex gap-2">
+                        <button className="flex-1 rounded-2xl border border-zinc-200 px-3 py-2 text-sm font-medium">Responder</button>
+                        <button className="flex-1 rounded-2xl bg-zinc-900 px-3 py-2 text-sm font-medium text-white">Abrir chat</button>
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              </section>
+
+              <section>
+                <SectionTitle title="Orçamentos" right={<Badge>Comercial</Badge>} />
+                <div className="space-y-3">
+                  {orcamentosBase.map((orc) => (
+                    <Card key={orc.id}>
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="text-xs text-zinc-400">{orc.id}</p>
+                          <h4 className="mt-1 font-semibold">{orc.descricao}</h4>
+                          <p className="mt-1 text-sm text-zinc-500">{orc.cliente}</p>
+                        </div>
+                        <Badge tone={orc.status === "Enviado" ? "success" : "warning"}>{orc.status}</Badge>
+                      </div>
+                      <div className="mt-4 flex items-center justify-between text-sm">
+                        <span className="font-semibold">R$ {orc.valor.toLocaleString("pt-BR")}</span>
+                        <span className="text-zinc-500">Validade: {orc.validade}</span>
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              </section>
+
+              <section>
+                <SectionTitle title="Tarefas e pendências" right={<Badge>{tarefasBase.length} hoje</Badge>} />
+                <div className="space-y-3">
+                  {tarefasBase.map((tarefa) => (
+                    <Card key={tarefa.id}>
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <h4 className="font-semibold">{tarefa.titulo}</h4>
+                          <p className="mt-2 text-sm text-zinc-500">Horário previsto: {tarefa.hora}</p>
+                        </div>
+                        <Badge tone={tarefa.prioridade === "Alta" ? "danger" : tarefa.prioridade === "Média" ? "warning" : "default"}>
+                          {tarefa.prioridade}
+                        </Badge>
+                      </div>
+                      <div className="mt-4 flex gap-2">
+                        <button className="flex-1 rounded-2xl border border-zinc-200 px-3 py-2 text-sm font-medium">Reagendar</button>
+                        <button className="flex-1 rounded-2xl bg-zinc-900 px-3 py-2 text-sm font-medium text-white">Concluir</button>
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              </section>
+
+              <Card className="bg-zinc-900 text-white border-zinc-900">
+                <div className="flex items-start gap-3">
+                  <div className="rounded-2xl bg-white/10 p-3">
+                    <AlertTriangle size={18} />
+                  </div>
+                  <div>
+                    <h4 className="font-semibold">Indicadores operacionais</h4>
+                    <p className="mt-2 text-sm text-zinc-300">Tempo médio de resposta: 18 min • SLA no prazo: 94% • Visitas agendadas: 2</p>
+                  </div>
+                </div>
+              </Card>
+            </section>
+          )}
+        </main>
+
+        <nav className="fixed bottom-0 left-1/2 z-30 w-full max-w-sm -translate-x-1/2 border-t border-zinc-200 bg-white px-3 py-3">
+          <div className="grid grid-cols-5 gap-2 text-center text-[11px] text-zinc-500">
+            {menu.map((item) => {
+              const Icon = item.icon;
+              const ativo = aba === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => setAba(item.id)}
+                  className={`flex flex-col items-center gap-1 rounded-2xl px-2 py-2 ${ativo ? "bg-zinc-900 text-white" : "bg-transparent"}`}
+                >
+                  <Icon size={16} />
+                  <span className="font-medium">{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      </div>
+    </div>
+  );
+}
